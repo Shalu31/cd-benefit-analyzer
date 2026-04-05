@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CD Benefit Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --ink:#0d1b2a;--paper:#f8f5f0;--cream:#ede8df;--rule:#c5bdb0;
+  --blue:#1a4f6e;--green:#1a5c3a;--red:#7a1f1f;
+  --mono:'IBM Plex Mono',monospace;--serif:'Playfair Display',serif;--sans:'IBM Plex Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);min-height:100vh}
+
+header{
+  background:var(--ink);color:var(--paper);
+  padding:24px 48px;display:flex;align-items:center;gap:20px;
+  border-bottom:4px solid var(--blue);
+}
+header h1{font-family:var(--serif);font-size:1.75rem;font-weight:600;letter-spacing:.01em}
+header .sub{font-size:.75rem;text-transform:uppercase;letter-spacing:.14em;opacity:.5;margin-top:4px}
+
+.wrap{max-width:980px;margin:0 auto;padding:40px 24px 80px}
+
+/* ── Card ── */
+.card{background:#fff;border:1px solid var(--cream);border-radius:2px;margin-bottom:28px;overflow:hidden}
+.card-head{
+  background:var(--ink);color:var(--paper);
+  padding:11px 20px;font-size:.73rem;letter-spacing:.12em;text-transform:uppercase;font-weight:500
+}
+.card-body{padding:22px 20px}
+
+/* ── Part label ── */
+.part-lbl{
+  font-family:var(--serif);font-size:1rem;color:var(--blue);
+  margin:4px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--cream)
+}
+
+/* ── Field grid ── */
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:20px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f label{font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;color:#888;font-weight:500}
+.f input{
+  font-family:var(--mono);font-size:.88rem;
+  padding:8px 11px;border:1px solid var(--rule);border-radius:2px;
+  background:var(--paper);color:var(--ink);transition:border-color .15s
+}
+.f input:focus{outline:none;border-color:var(--blue);background:#fff}
+.f .hint{font-size:.68rem;color:#bbb}
+
+/* ── Button ── */
+.btn-row{text-align:center;margin:10px 0 0}
+.calc-btn{
+  padding:13px 52px;background:var(--blue);color:#fff;border:none;border-radius:2px;
+  font-family:var(--sans);font-size:.95rem;font-weight:600;cursor:pointer;
+  letter-spacing:.04em;transition:background .15s,transform .1s
+}
+.calc-btn:hover{background:#133d57;transform:translateY(-1px)}
+.calc-btn:active{transform:none}
+
+/* ── Results ── */
+#results{margin-top:44px;display:none}
+.res-title{font-family:var(--serif);font-size:1.55rem;margin-bottom:24px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+
+.part-block{margin-bottom:36px}
+.part-head{
+  font-family:var(--serif);font-size:1.05rem;color:var(--blue);
+  padding:9px 16px;background:#e8f2f9;border-left:4px solid var(--blue);margin-bottom:0
+}
+
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--cream)}
+td{padding:9px 16px;font-size:.88rem;border-bottom:1px solid var(--cream)}
+td:last-child{text-align:right;font-family:var(--mono);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+
+tr.sub td{background:var(--cream);font-weight:600}
+tr.divider td{background:var(--cream);padding:2px;border-top:1px solid var(--rule)}
+tr.total-row td{background:var(--ink);color:#fff;font-weight:600;font-size:.92rem}
+tr.total-row td:first-child{font-family:var(--serif)}
+tr.note-row td{font-size:.74rem;color:#888;padding-top:2px;padding-bottom:8px;border-bottom:none}
+
+.neg{color:var(--green)}
+.pos{color:var(--red)}
+.badge{
+  display:inline-block;margin-left:10px;padding:2px 10px;border-radius:20px;
+  font-size:.72rem;font-weight:600;font-family:var(--sans);vertical-align:middle
+}
+.badge-save{background:#d4edda;color:var(--green)}
+.badge-cost{background:#fde;color:var(--red)}
+
+/* ── Assumptions box ── */
+.notes{
+  margin-top:32px;padding:16px 20px;background:#fffbf0;
+  border:1px solid #e8d8a0;border-radius:2px;font-size:.8rem;color:#5a4800;line-height:1.65
+}
+.notes h3{font-weight:600;margin-bottom:8px}
+.notes li{margin-left:18px;margin-bottom:3px}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>CD Benefit Analyzer</h1>
+    <div class="sub">Closing Disclosure · Benefit Summary Tool</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <div class="card-head">Enter Values from Closing Disclosure</div>
+    <div class="card-body">
+
+      <div class="part-lbl">Part 1 — Loan Costs &nbsp;(Sections A · B · C · E · J)</div>
+      <div class="fg">
+        <div class="f"><label>Section A — Origination Charges</label><input type="number" id="i_a" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>Section B — Cannot Shop For</label><input type="number" id="i_b" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>Section C — Can Shop For</label><input type="number" id="i_c" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>Section E — Taxes & Govt Fees</label><input type="number" id="i_e" placeholder="0.00" step="0.01"/></div>
+        <div class="f">
+          <label>Lenders Credit (Section J)</label>
+          <input type="number" id="i_lc" placeholder="13482.00" step="0.01"/>
+          <span class="hint">Enter as positive — treated as negative automatically</span>
+        </div>
+      </div>
+
+      <div class="part-lbl">Part 2 — Loan & Payoff</div>
+      <div class="fg">
+        <div class="f"><label>Loan Amount (Page 1)</label><input type="number" id="i_loan" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>Payoff Amount (sum ALL payoff lines)</label><input type="number" id="i_payoff" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>Principal Reduction to Consumer</label><input type="number" id="i_pr" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>Cash to Close (Page 1)</label><input type="number" id="i_ctc" placeholder="0.00" step="0.01"/></div>
+      </div>
+
+      <div class="part-lbl">Section F — Prepaids</div>
+      <div class="fg">
+        <div class="f"><label>HO Insurance Prepaid</label><input type="number" id="i_f_ho" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>Prepaid Interest</label><input type="number" id="i_f_int" placeholder="0.00" step="0.01"/></div>
+      </div>
+
+      <div class="part-lbl">Section G — Initial Escrow Payment</div>
+      <div class="fg">
+        <div class="f"><label>01 Homeowners Insurance</label><input type="number" id="i_g1" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>02 Mortgage Insurance</label><input type="number" id="i_g2" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>03 Property Taxes</label><input type="number" id="i_g3" placeholder="0.00" step="0.01"/></div>
+        <div class="f"><label>04 City Property Tax</label><input type="number" id="i_g4" placeholder="0.00" step="0.01"/></div>
+        <div class="f">
+          <label>Aggregate Adjustment</label>
+          <input type="number" id="i_gagg" placeholder="-1078.29" step="0.01"/>
+          <span class="hint">Enter negative if shown negative in CD</span>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:6px">
+        <button class="calc-btn" onclick="go()">Calculate Benefit Summary</button>
+        &nbsp;&nbsp;
+        <button class="calc-btn" style="background:#4a6741" onclick="loadSample()">Load Sample CD Values</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="res-title">Benefit Summary Report</div>
+
+    <!-- Part 1 -->
+    <div class="part-block">
+      <div class="part-head">Part 1 — Savings Depicted by Cost (How Benefits Received)</div>
+      <table>
+        <tr><td>Section A — Origination Charges</td><td id="r_a"></td></tr>
+        <tr><td>Section B — Services You Cannot Shop For</td><td id="r_b"></td></tr>
+        <tr><td>Section C — Services You Can Shop For</td><td id="r_c"></td></tr>
+        <tr class="sub"><td>Section D = A + B + C</td><td id="r_d"></td></tr>
+        <tr><td>Section E — Taxes & Other Government Fees</td><td id="r_e"></td></tr>
+        <tr class="sub"><td>Total Cost of Loan (D + E)</td><td id="r_tc"></td></tr>
+        <tr><td>Lenders Credit (Section J)</td><td id="r_lc" class="neg"></td></tr>
+        <tr class="divider"><td colspan="2"></td></tr>
+        <tr class="total-row"><td>★ Benefits (Cost) = Total Cost + Lenders Credit</td><td id="r_bc"></td></tr>
+        <tr class="note-row"><td colspan="2" id="r_bc_note"></td></tr>
+      </table>
+    </div>
+
+    <!-- Part 2 -->
+    <div class="part-block">
+      <div class="part-head">Part 2 — Savings Depicted by Escrows & Payoff</div>
+      <table>
+        <tr><td>Loan Amount (Page 1)</td><td id="r_loan"></td></tr>
+        <tr><td>Payoff Amount (sum of all "Payoff to…" lines)</td><td id="r_payoff"></td></tr>
+        <tr><td>Principal Reduction to Consumer</td><td id="r_pr"></td></tr>
+        <tr class="sub"><td>Excess Amount over Payoff = Payoff + Principal Reduction − Loan Amount</td><td id="r_excess"></td></tr>
+        <tr class="divider"><td colspan="2"></td></tr>
+        <tr><td>Section F: HO Insurance Prepaid</td><td id="r_f_ho"></td></tr>
+        <tr><td>Section F: Prepaid Interest</td><td id="r_f_int"></td></tr>
+        <tr class="sub"><td>Prepaid (Section F)</td><td id="r_pf"></td></tr>
+        <tr class="divider"><td colspan="2"></td></tr>
+        <tr><td>Section G: 01 Homeowners Insurance</td><td id="r_g1"></td></tr>
+        <tr><td>Section G: 02 Mortgage Insurance</td><td id="r_g2"></td></tr>
+        <tr><td>Section G: 03 Property Taxes</td><td id="r_g3"></td></tr>
+        <tr><td>Section G: 04 City Property Tax</td><td id="r_g4"></td></tr>
+        <tr><td>Section G: Aggregate Adjustment</td><td id="r_gagg"></td></tr>
+        <tr class="sub"><td>Escrows (Section G)</td><td id="r_eg"></td></tr>
+        <tr class="divider"><td colspan="2"></td></tr>
+        <tr class="sub"><td>Escrows + Prepaid</td><td id="r_ep"></td></tr>
+        <tr class="sub"><td>Escrows + Prepaid + Excess Payoff</td><td id="r_epe"></td></tr>
+        <tr><td>Cash to Close (Page 1)</td><td id="r_ctc"></td></tr>
+        <tr class="divider"><td colspan="2"></td></tr>
+        <tr class="total-row"><td>★ Benefits (Escrow) = (Escrows + Prepaid + Excess Payoff) − Cash to Close</td><td id="r_be"></td></tr>
+        <tr class="note-row"><td colspan="2" id="r_be_note"></td></tr>
+      </table>
+    </div>
+
+    <div class="notes">
+      <h3>Assumptions & Edge Case Handling</h3>
+      <ul>
+        <li><strong>Lenders Credit</strong> is always treated as negative (it reduces loan cost).</li>
+        <li><strong>Aggregate Adjustment</strong> preserves its sign — enter negative if shown negative on the CD.</li>
+        <li><strong>Missing / blank values</strong> default to $0.00 and do not break any calculation.</li>
+        <li><strong>Payoff Amount</strong> = sum of ALL "Payoff to…" lines on the Payoffs and Payments page (Page 3).</li>
+        <li><strong>Principal Reduction</strong> is a separate line item — do NOT include it in the Payoff Amount sum.</li>
+        <li><strong>Benefits (Cost) negative</strong> → borrower is saving money (lender credit exceeds total loan costs).</li>
+        <li><strong>Benefits (Escrow) positive</strong> → borrower receives more value than they bring to closing.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function n(id) { return parseFloat($(id).value) || 0; }
+
+function fmt(v) {
+  const abs = Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return v < 0 ? `-$${abs}` : `$${abs}`;
+}
+
+function set(id, v, cls) {
+  const el = $(id);
+  el.textContent = fmt(v);
+  if (cls) el.className = cls;
+}
+
+function go() {
+  // --- Inputs ---
+  const a  = n('i_a'), b = n('i_b'), c = n('i_c'), e = n('i_e');
+  const lc = -Math.abs(n('i_lc'));   // always negative
+  const loan = n('i_loan'), payoff = n('i_payoff'), pr = n('i_pr');
+  const ctc  = n('i_ctc');
+  const f_ho = n('i_f_ho'), f_int = n('i_f_int');
+  const g1   = n('i_g1'), g2 = n('i_g2'), g3 = n('i_g3'), g4 = n('i_g4');
+  const gagg = n('i_gagg');   // may be negative
+
+  // --- Part 1 ---
+  const d    = a + b + c;
+  const tc   = d + e;
+  const bc   = tc + lc;
+
+  // --- Part 2 ---
+  const excess = payoff + pr - loan;
+  const pf     = f_ho + f_int;
+  const eg     = g1 + g2 + g3 + g4 + gagg;
+  const ep     = eg + pf;
+  const epe    = ep + excess;
+  const be     = epe - ctc;
+
+  // --- Display Part 1 ---
+  set('r_a', a); set('r_b', b); set('r_c', c);
+  set('r_d', d); set('r_e', e); set('r_tc', tc);
+  set('r_lc', lc, 'neg');
+  set('r_bc', bc, bc < 0 ? 'neg' : 'pos');
+  $('r_bc_note').innerHTML = bc < 0
+    ? '<span style="color:#1a5c3a">✓ Negative result = borrower is SAVING money (lender credit exceeds total loan costs)</span>'
+    : '<span style="color:#7a1f1f">Positive result = net cost to borrower</span>';
+
+  // --- Display Part 2 ---
+  set('r_loan', loan); set('r_payoff', payoff); set('r_pr', pr);
+  set('r_excess', excess);
+  set('r_f_ho', f_ho); set('r_f_int', f_int); set('r_pf', pf);
+  set('r_g1', g1); set('r_g2', g2); set('r_g3', g3); set('r_g4', g4);
+  set('r_gagg', gagg, gagg < 0 ? 'neg' : '');
+  set('r_eg', eg); set('r_ep', ep); set('r_epe', epe); set('r_ctc', ctc);
+  set('r_be', be, be > 0 ? 'neg' : 'pos');
+  $('r_be_note').innerHTML = be > 0
+    ? '<span style="color:#1a5c3a">✓ Positive result = borrower receives more value than Cash to Close</span>'
+    : '<span style="color:#7a1f1f">Negative result = borrower brings more to close than escrow/payoff benefit</span>';
+
+  $('results').style.display = 'block';
+  $('results').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// Pre-fill with the sample CD values from the provided document
+function loadSample() {
+  $('i_a').value    = 4176.16;
+  $('i_b').value    = 2867.95;
+  $('i_c').value    = 500.00;
+  $('i_e').value    = 1435.00;
+  $('i_lc').value   = 13482.00;
+  $('i_loan').value = 450000.00;
+  $('i_payoff').value = 461229.00;   // sum: 1352+4269+773+2400+1658+2379+110+448288
+  $('i_pr').value   = 1023.54;
+  $('i_ctc').value  = 14210.16;
+  $('i_f_ho').value = 0.00;
+  $('i_f_int').value= 1317.64;
+  $('i_g1').value   = 3234.96;
+  $('i_g2').value   = 0.00;
+  $('i_g3').value   = 3501.20;
+  $('i_g4').value   = 0.00;
+  $('i_gagg').value = -1078.29;
+  go();
+}
+</script>
+</body>
+</html>
